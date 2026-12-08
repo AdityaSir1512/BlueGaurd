@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
-import { requireAuth } from '../middleware/auth';
 
 export const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -27,7 +26,7 @@ const upload = multer({
 
 const router = Router();
 
-router.post('/', requireAuth, (req: Request, res: Response) => {
+router.post('/', (req: Request, res: Response) => {
   upload.single('image')(req, res, (error) => {
     if (error instanceof multer.MulterError) {
       return res.status(400).json({ error: error.code === 'LIMIT_FILE_SIZE' ? 'Image must be 5 MB or smaller' : error.message });

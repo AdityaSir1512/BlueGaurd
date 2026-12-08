@@ -1,11 +1,13 @@
 import { Router, Request, Response } from 'express';
-import { requireAuth } from '../middleware/auth';
 
 const router = Router();
 
-router.post('/classify', requireAuth, async (req: Request, res: Response) => {
+router.post('/classify', async (req: Request, res: Response) => {
   const imageUrl = typeof req.body.imageUrl === 'string' ? req.body.imageUrl.trim() : '';
   if (!imageUrl) return res.status(400).json({ error: 'imageUrl is required' });
+  const environment = typeof req.body.environment === 'string'
+    ? req.body.environment
+    : 'MARINE_WATER';
 
   const serviceUrl = process.env.AI_SERVICE_URL;
   if (!serviceUrl) return res.status(503).json({ error: 'AI service is not configured' });
@@ -14,7 +16,7 @@ router.post('/classify', requireAuth, async (req: Request, res: Response) => {
     const response = await fetch(`${serviceUrl.replace(/\/$/, '')}/classify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageUrl }),
+      body: JSON.stringify({ imageUrl, environment }),
       signal: AbortSignal.timeout(10_000)
     });
     const result = await response.json();

@@ -7,6 +7,8 @@ export interface IUser extends Document {
   passwordHash: string;
   role: UserRole;
   displayName?: string;
+  resetPasswordTokenHash?: string;
+  resetPasswordExpires?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -34,6 +36,14 @@ const UserSchema = new Schema<IUser>(
       type: String,
       trim: true,
       maxlength: 100
+    },
+    resetPasswordTokenHash: {
+      type: String,
+      select: false
+    },
+    resetPasswordExpires: {
+      type: Date,
+      select: false
     }
   },
   { timestamps: true }

@@ -4,7 +4,7 @@ import PollutionReport from '../models/PollutionReport';
 import { requireAuth } from '../middleware/auth';
 
 const router = Router();
-const publicStatuses = ['VERIFIED', 'RESOLVED'];
+const publicStatuses = ['PENDING', 'VERIFIED'];
 
 const getReportId = (req: Request) => (typeof req.params.id === 'string' ? req.params.id : '');
 
@@ -40,7 +40,8 @@ const publicQuery = (req: Request) => {
   return query;
 };
 
-// Public discovery endpoint: pending and rejected reports are not exposed.
+// Public discovery endpoint: pending and verified reports remain visible; rejected
+// and resolved reports are hidden from public discovery.
 router.get('/', async (req: Request, res: Response) => {
   try {
     const reports = await PollutionReport.find(publicQuery(req))
@@ -79,9 +80,39 @@ router.get('/my', requireAuth, async (_req: Request, res: Response) => {
   }
 });
 
-router.post('/', requireAuth, async (req: Request, res: Response) => {
+router.post('/', async (req: Request, res: Response) => {
   try {
     const { imageUrl, pollutionType, userConfirmedType, severity, description, location } = req.body;
+    const aiPrediction =
+      typeof req.body.aiPrediction === 'string' && req.body.aiPrediction.trim()
+        ? req.body.aiPrediction.trim()
+        : undefined;
+    const aiConfidence =
+      typeof req.body.aiConfidence === 'number' && Number.isFinite(req.body.aiConfidence)
+        ? req.body.aiConfidence
+        : undefined;
+    const aiModelVersion =
+      typeof req.body.aiModelVersion === 'string' && req.body.aiModelVersion.trim()
+        ? req.body.aiModelVersion.trim()
+        : undefined;
+    const aiSeverity =
+      typeof req.body.aiSeverity === 'string' && ['LOW', 'MEDIUM', 'HIGH'].includes(req.body.aiSeverity)
+        ? req.body.aiSeverity
+        : undefined;
+    const aiEnvironment =
+      typeof req.body.aiEnvironment === 'string' &&
+      ['MARINE_WATER', 'BEACH', 'SHORELINE'].includes(req.body.aiEnvironment)
+        ? req.body.aiEnvironment
+        : undefined;
+    const advisoryAreaStatus =
+      typeof req.body.advisoryAreaStatus === 'string' &&
+      ['HIGH', 'GOOD', 'MOD', 'POOR', 'BAD', 'UNCLASSIFIED'].includes(req.body.advisoryAreaStatus)
+        ? req.body.advisoryAreaStatus
+        : undefined;
+    const environment =
+      typeof req.body.environment === 'string' && ['MARINE_WATER', 'BEACH', 'SHORELINE'].includes(req.body.environment)
+        ? req.body.environment
+        : 'MARINE_WATER';
     if (typeof imageUrl !== 'string' || !imageUrl.trim()) {
       return res.status(400).json({ error: 'imageUrl is required until image storage is configured' });
     }
@@ -94,11 +125,27 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
     if (!hasValidLocation(location)) {
       return res.status(400).json({ error: 'location must be a valid GeoJSON Point' });
     }
+    if (aiPrediction && aiPrediction.length > 80) {
+      return res.status(400).json({ error: 'aiPrediction must be 80 characters or fewer' });
+    }
+    if (req.body.aiConfidence !== undefined && (aiConfidence === undefined || aiConfidence < 0 || aiConfidence > 1)) {
+      return res.status(400).json({ error: 'aiConfidence must be a number between 0 and 1' });
+    }
+    if (aiModelVersion && aiModelVersion.length > 120) {
+      return res.status(400).json({ error: 'aiModelVersion must be 120 characters or fewer' });
+    }
 
     const report = await PollutionReport.create({
-      userId: new Types.ObjectId(res.locals.userId),
       imageUrl: imageUrl.trim(),
       pollutionType: pollutionType.trim(),
+      environment,
+      aiPrediction,
+      aiConfidence,
+      aiModelVersion,
+      aiSeverity,
+      aiEnvironment,
+      advisoryAreaStatus,
+      verificationRecommendation: aiPrediction || aiSeverity ? 'HUMAN_REVIEW_REQUIRED' : undefined,
       userConfirmedType:
         typeof userConfirmedType === 'string' && userConfirmedType.trim()
           ? userConfirmedType.trim()

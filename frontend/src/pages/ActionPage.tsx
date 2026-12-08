@@ -26,29 +26,34 @@ export function ActionPage() {
   }, []);
 
   return (
-    <section style={{ maxWidth: '1000px', margin: '2rem auto', color: '#ffffff' }}>
-      <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>Awareness and Conservation</h2>
-        <p style={{ color: '#b8e8ff' }}>Learn from cited sources and participate only in verified activities.</p>
+    <section className="feature-page awareness-page">
+      <div className="feature-heading awareness-heading">
+        <p className="feature-kicker">MARINE LITTER AWARENESS</p>
+        <h2>Protect the water. Inspire action.</h2>
+        <p>Learn why floating litter matters and follow verified guidance for coastal and marine environments.</p>
       </div>
-      {error && <p style={messageStyle}>{error}</p>}
-      <div style={gridStyle}>
-        {awareness?.items.map((item) => (
-          <article style={cardStyle} key={item.id}>
-            <h3>{item.title}</h3>
-            <p style={{ color: '#b8e8ff', lineHeight: 1.5 }}>{item.summary}</p>
-            <a href={item.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#7fe7ff' }}>{item.source}</a>
+      {error && <p className="page-message">{error}</p>}
+      <div className="awareness-grid">
+        {awareness?.items.map((item, index) => (
+          <article className="awareness-card" key={item.id}>
+            <div className="awareness-card-number">0{index + 1}</div>
+            <div className="awareness-card-copy">
+              <h3>{item.title}</h3>
+              <p>{item.summary}</p>
+              <a href={item.sourceUrl} target="_blank" rel="noreferrer">
+                Read verified source <span aria-hidden="true">→</span>
+              </a>
+            </div>
           </article>
         ))}
       </div>
-      <div style={{ ...cardStyle, marginTop: '1rem' }}>
-        <h3>Conservation activities</h3>
-        <p style={{ color: '#ffd28a' }}>{conservation?.message || 'Loading verified activities...'}</p>
+      <div className="awareness-conservation">
+        <div>
+          <p className="feature-kicker">COMMUNITY ACTION</p>
+          <h3>Conservation activities</h3>
+        </div>
+        <p>{conservation?.message || 'Loading verified activities...'}</p>
       </div>
     </section>
   );
 }
-
-const cardStyle = { background: 'rgba(0, 25, 55, 0.85)', border: '1px solid rgba(0, 204, 255, 0.35)', borderRadius: '14px', padding: '1.25rem' };
-const gridStyle = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' };
-const messageStyle = { ...cardStyle, color: '#ffd28a' };

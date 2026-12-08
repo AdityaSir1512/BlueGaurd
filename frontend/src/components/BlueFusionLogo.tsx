@@ -4,54 +4,27 @@ export const BlueFusionLogo = ({ size = 64 }: { size?: number }) => {
       style={{
         width: `${size}px`,
         height: `${size}px`,
-        background: 'linear-gradient(135deg, #00ccff 0%, #0099cc 100%)',
-        borderRadius: '16px',
+        background: 'linear-gradient(145deg, #00ccff 0%, #075da6 100%)',
+        borderRadius: `${Math.round(size * 0.22)}px`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
-        boxShadow: '0 8px 16px rgba(0, 204, 255, 0.4)',
-        animation: 'float 3s ease-in-out infinite',
+        boxShadow: '0 8px 20px rgba(13, 113, 140, 0.24)',
         overflow: 'hidden'
       }}
     >
-      {/* Wave Pattern Inside Logo */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '60%',
-          left: '-20px',
-          right: '-20px',
-          height: '40px',
-          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent)',
-          animation: 'wave1 4s ease-in-out infinite',
-          transform: 'rotate(-10deg)'
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          top: '70%',
-          left: '-20px',
-          right: '-20px',
-          height: '30px',
-          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)',
-          animation: 'wave2 3s ease-in-out infinite',
-          transform: 'rotate(-10deg)'
-        }}
-      />
-      
-      {/* Ocean Wave Emoji */}
-      <span 
-        style={{ 
-          fontSize: `${size * 0.4}px`, 
-          animation: 'wave1 4s ease-in-out infinite',
-          position: 'relative',
-          zIndex: 2
-        }}
+      <svg
+        width={size * 0.52}
+        height={size * 0.52}
+        viewBox="0 0 32 32"
+        fill="none"
+        aria-label="BlueGuard"
       >
-        🌊
-      </span>
+        <path d="M8 7.5V24.5" stroke="white" strokeWidth="3" strokeLinecap="round" />
+        <path d="M8 8H17C21 8 23 10 23 13C23 16 20.5 17.5 17 17.5H8" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 17.5H18C22 17.5 24.5 19.5 24.5 22.5C24.5 25 22 27 18 27H8" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </div>
   );
 };

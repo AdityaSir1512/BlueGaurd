@@ -1,303 +1,472 @@
-# BlueGuard
+# BlueGuard: AI-Powered Floating Marine Litter Detection and Monitoring System
 
-Marine pollution awareness, reporting, biodiversity visualization, and public participation platform.
+BlueGuard is a web-based marine pollution platform for detecting floating litter
+on seawater surfaces, collecting geo-tagged user reports, enabling
+administrator verification, and displaying verified incidents through a
+public map and analytics dashboard.
 
-[![React](https://img.shields.io/badge/React-19.1.1-61DAFB?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8%2B-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+This README describes the implementation currently present in the repository as
+of 2026-11-22. Features described as planned or pending are not represented as
+working application capabilities.
 
-## About the project
+## Project scope
 
-Marine pollution is difficult to monitor consistently because observations are distributed across locations and communities. I am developing BlueGuard as a solo project to provide a place where authenticated users can submit location-based pollution reports with image evidence, while administrators review reports before they become publicly visible. The project also presents awareness content, biodiversity reference data, historical marine-litter assessments, maps, analytics, and a prototype risk estimate. Real AI/ML image classification is not implemented yet; the repository currently contains an explicit development-only AI service interface.
+### In scope
 
-## SDG alignment
+- Floating marine litter observed on seawater surfaces
+- Seawater image upload and review
+- AI-assisted object detection and predicted litter classes
+- Geo-tagged citizen reports
+- Authentication and role-based access
+- Administrator approval and moderation
+- Public Leaflet map of verified reports
+- Recharts-capable analytics dashboard for verified data
+- Awareness and marine data views
 
-- **SDG 14 — Life Below Water:** Supports marine-pollution awareness and collection of location-based observations related to marine environments.
-- **SDG 12 — Responsible Consumption and Production:** Provides awareness content about reducing waste and preventing marine litter.
+### Out of scope
 
-## Features
+- Beach or shoreline litter
+- Underwater litter
+- Mobile applications as a replacement for or separate primary web scope
+- Predictive forecasting presented as a validated environmental forecast
+- Claims of guaranteed or fully verified AI detections
 
-- [x] Email/password registration and login with JWT authentication
-- [x] User roles for `USER` and `ADMIN`
-- [x] Authenticated pollution-report submission
-- [x] Local-development image upload with JPEG, PNG, and WebP validation
-- [x] Manual latitude/longitude entry in the web reporting flow
-- [x] GPS capture in the Expo mobile reporting flow
-- [x] Admin review with verify, reject, and resolve report actions
-- [x] Public map showing verified and resolved reports
-- [x] Pollution statistics by type, severity, status, and month
-- [x] Prototype geographic hotspot calculation
-- [x] Marine-awareness content with cited public sources
-- [x] Biodiversity dataset retrieval, upload, and visualization
-- [x] Historical EEA marine-litter assessment retrieval and display
-- [x] Prototype potential-risk estimate based on available report and historical-assessment evidence
-- [x] Web client
-- [x] Expo/React Native mobile client
-- [ ] Real AI/ML pollution-image classification
-- [ ] AI training dataset, training pipeline, and evaluation metrics
-- [ ] Cloud or production image storage
-- [ ] Clean-up event management
-- [ ] Production deployment configuration
+BlueGuard reports are not automatically considered verified because an AI model
+suggested a class. Every AI confidence score must remain an unverified
+suggestion until an administrator has reviewed the evidence and approved the
+report.
 
-## Tech stack
+## System workflow
 
-| Layer | Technology | Purpose |
+```text
+User
+  -> upload seawater image in React/Vite
+  -> Node/Express authentication and upload API
+  -> Python AI inference service
+  -> YOLO bounding boxes, classes, and confidence scores
+  -> user reviews suggestions and adds description + coordinates
+  -> MongoDB Atlas stores the pending GeoJSON report
+  -> admin approves, rejects, requests corrections, or resolves
+  -> verified/resolved report appears on the public map
+  -> verified data is summarized in the analytics dashboard
+```
+
+The current repository implements much of this chain, but the real YOLO model
+is not yet implemented. The Python service currently returns an explicit
+`unavailable` response and no predictions or confidence values.
+
+## AI model and datasets
+
+The intended production AI implementation is object detection using a pretrained
+YOLO model implemented in PyTorch, trained on Google Colab GPUs, and served
+through a Python HTTP inference service.
+
+The planned dual-dataset configuration is:
+
+1. **Floating Marine Litter (FML) Dataset**
+   - Source: SEANOE
+   - DOI: `10.17882/106148`
+2. **TACO (Trash Annotations in Context) Dataset**
+   - TACO classes must be inspected, filtered, license-checked, and mapped only
+     to verified floating-litter concepts before training or inference.
+   - TACO records that describe beach litter, unrelated waste, or non-floating
+     contexts must not be assumed to match the BlueGuard scope.
+
+Model classes must strictly correspond to reviewed and documented annotations
+from FML and the approved TACO subset. Class mappings, licenses, exclusions,
+model version, dataset revision, and evaluation results should be recorded in
+the AI training package before deployment.
+
+AI output fields:
+
+```text
+bounding boxes
+predicted class
+confidence score
+model version
+```
+
+AI results are suggestions, not evidence. User confirmation and administrator
+verification remain mandatory moderator-controlled steps.
+
+## Technology stack
+
+| Layer | Technology | Repository status |
 |---|---|---|
-| Web frontend | React, Vite, TypeScript | Browser application and page-level workflows |
-| Web maps | Leaflet, React Leaflet, OpenStreetMap tiles | Display verified pollution reports |
-| Web charts | Recharts | Biodiversity and data visualizations |
-| Mobile frontend | Expo, React Native, TypeScript | Mobile reporting flow |
-| Mobile location | `expo-location` | Capture the device's foreground GPS location |
-| Mobile image selection | `expo-image-picker` | Select pollution evidence images |
-| Mobile maps | `react-native-maps` | Display verified reports in the mobile app |
-| Backend | Node.js, Express, TypeScript | REST API and server middleware |
-| Database | MongoDB, Mongoose | Store users, pollution reports, biodiversity records, and historical assessments |
-| Authentication | `bcryptjs`, `jsonwebtoken` | Password hashing and JWT authentication |
-| File handling | `multer` | Validate and save local image uploads |
-| Backend security | `helmet`, `cors`, `express-rate-limit` | Security headers, cross-origin configuration, and authentication rate limiting |
-| Historical geospatial preparation | Python, GeoPandas | Prepare the historical EEA assessment data |
-| AI service interface | Python standard library HTTP server | Development-only `/health` and `/classify` endpoints; no model is included |
+| Web frontend | React 19, Vite 7, TypeScript 5.8, CSS | Implemented and builds |
+| Maps | Leaflet and React Leaflet | Implemented |
+| Charts | Recharts dependency; current analytics UI uses textual cards | Dependency present; chart integration pending |
+| Backend | Node.js, Express 5, TypeScript | Implemented and builds |
+| Authentication | bcryptjs, JWT | Implemented |
+| Database | MongoDB/Mongoose; MongoDB Atlas target | Implemented with GeoJSON and 2dsphere support |
+| AI service | Python, planned YOLO/PyTorch | HTTP interface only; model unavailable |
+| Local uploads | Multer and local disk | Implemented for development |
+| Historical geodata | Python/geopandas tooling | Implemented for EEA data preparation |
+| Mobile | Expo/React Native | Separate prototype; not required for core web scope |
 
-## Project structure
+Deployment targets:
+
+- Frontend: Vercel
+- Backend: cloud Node.js hosting
+- AI service: cloud Python hosting
+- Database: MongoDB Atlas
+- Images: production object storage; the repository has not yet integrated it
+
+## Architecture
+
+```text
++---------------------+       +-----------------------------+
+| React/Vite frontend | ----> | Node/Express REST backend  |
+| Leaflet/Recharts    |       | Auth, reports, uploads,    |
+|                     |       | moderation, analytics      |
++----------+----------+       +------+----------------+------+
+           |                         |                |
+           |                         | image URL      | MongoDB
+           |                         v                v
+           |                  +-------------+  +----------------+
+           |                  | Python AI   |  | MongoDB Atlas  |
+           |                  | YOLO stub   |  | GeoJSON Points |
+           |                  +-------------+  +----------------+
+           v
+     Public browser
+```
+
+The backend stores pollution report locations as:
+
+```json
+{
+  "type": "Point",
+  "coordinates": [longitude, latitude]
+}
+```
+
+The Mongoose report model creates a `2dsphere` index on `location`.
+
+## Repository structure
 
 ```text
 BlueGuard/
-├── .github/
-│   └── copilot-instructions.md       # Workspace-specific development instructions
+├── README.md
+├── UPDATEREADME.md
+├── package.json
 ├── ai/
-│   ├── README.md                     # AI service limitations and run instructions
-│   └── service.py                    # Dependency-free development AI service stub
+│   ├── README.md
+│   ├── .env.example
+│   ├── service.py
+│   └── __pycache__/                   # generated local artifact
 ├── backend/
+│   ├── .env.example
+│   ├── package.json
+│   ├── requirements-geo.txt
+│   ├── tsconfig.json
+│   ├── Biodiveristy.json
+│   ├── data/
+│   │   └── eea-marine-litter/
+│   │       └── eea_v_3035_100_k_marine-litter_p_2010-2021_v01_r00/
+│   ├── dist/                          # generated TypeScript build output
+│   ├── models/                        # legacy/duplicate generated JS/TS sources
+│   ├── routes/                        # legacy/duplicate route sources
+│   ├── scripts/
+│   │   ├── importBiodiversity.js
+│   │   ├── importEeaHistorical.js
+│   │   ├── prepareEeaHistorical.py
+│   │   ├── promoteAdmin.js
+│   │   └── importData.js              # legacy/destructive import script
 │   ├── src/
-│   │   ├── app.ts                    # Express app, middleware, and route mounting
-│   │   ├── index.ts                  # MongoDB connection and server startup
-│   │   ├── middleware/               # JWT authentication and admin authorization
-│   │   ├── models/                   # Mongoose models
-│   │   └── routes/                   # REST API route handlers
-│   ├── scripts/                      # Biodiversity, historical-data, and admin utilities
-│   ├── data/                         # Historical EEA marine-litter source data
-│   ├── Biodiveristy.json             # Biodiversity reference dataset
-│   ├── requirements-geo.txt           # GeoPandas dependency constraint
-│   └── package.json                  # Backend scripts and dependencies
-├── docs/                             # Architecture, schema, infrastructure, and audit documents
+│   │   ├── app.ts
+│   │   ├── index.ts
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   └── routes/
+│   ├── test/
+│   └── uploads/
 ├── frontend/
-│   ├── src/
-│   │   ├── App.tsx                   # Active web application shell and navigation
-│   │   ├── components/               # Shared web components
-│   │   └── pages/                    # Web feature pages
-│   └── package.json                  # Frontend scripts and dependencies
+│   ├── .env.example
+│   ├── package.json
+│   ├── vite.config.ts
+│   ├── eslint.config.js
+│   └── src/
+│       ├── App.tsx
+│       ├── components/
+│       └── pages/
 ├── mobile/
-│   ├── App.tsx                       # Expo mobile reporting and map flow
-│   └── package.json                  # Mobile scripts and dependencies
-├── package.json                      # Workspace scripts for the repository
-└── package-lock.json                 # Root npm dependency lockfile
+│   ├── App.tsx
+│   ├── app.json
+│   ├── package.json
+│   └── .env.example
+└── docs/
+    ├── ARCHITECTURE.md
+    ├── DATABASE_DATA_REQUIREMENTS.md
+    ├── DATABASE_SCHEMA.md
+    ├── DEVELOPMENT_PLAN.md
+    ├── HISTORICAL_DATA_RESEARCH.md
+    ├── INFRASTRUCTURE_SETUP.md
+    └── REPOSITORY_AUDIT.md
 ```
 
-## AI/ML component
+The active backend implementation is in `backend/src`. The top-level
+`backend/models` and `backend/routes` directories contain legacy or duplicate
+generated sources and should not be treated as the primary implementation.
 
-- **Model:** Not implemented yet. No trained classifier, model weights, inference library, or model architecture was found.
-- **Dataset:** Not found for pollution-image classification.
-- **Classes:** Not implemented yet. The report form contains manually selected categories such as plastic waste, fishing waste, oil/chemical-like pollution, general waste, and other/unknown, but these are not trained model classes.
-- **Accuracy and metrics:** Not found.
-- **Current interface:** `POST /api/ai/classify` forwards an `imageUrl` to the configured AI service. The current Python service returns `status: "unavailable"` with no prediction or confidence.
-- **Existing non-image datasets:** The repository contains 1,113 biodiversity records and 7,083 historical EEA assessment features. These are not image-classification training data.
+## Implementation status checklist
 
-## Getting started
+| Module | Status | Current implementation |
+|---|---|---|
+| Project shell and navigation | **Done** | React/Vite app with overview and feature pages |
+| Authentication | **Done** | Register, login, `/me`, bcrypt password hashing, JWT, and auth middleware |
+| Role-based access | **Done** | `USER`/`ADMIN` model and protected admin endpoints |
+| Image upload | **In progress** | Authenticated local Multer upload for JPEG/PNG/WebP, maximum 5 MB; production object storage pending |
+| AI detection | **Pending** | Backend proxy and Python HTTP interface exist, but no YOLO/PyTorch model or prediction |
+| Geo-tagged reporting | **Done** | GeoJSON `Point`, `[longitude, latitude]`, validation, and report status lifecycle |
+| Report editing | **In progress** | Owners can patch pending reports; UI coverage is limited |
+| Admin verification | **In progress** | Verify/reject API and UI are present; resolve API exists, UI action and request-corrections status are pending |
+| Interactive public map | **Done** | Leaflet map shows verified/resolved reports only |
+| Analytics dashboard | **In progress** | Statistics and 0.1-degree hotspots are served; Recharts chart integration is pending |
+| Awareness content | **Done** | Public cited awareness content endpoint and page |
+| Historical marine litter data | **Done** | EEA import/preparation, model, API, and frontend page exist |
+| Biodiversity data | **In progress** | Model/import/API/page exist; production data population and protection require review |
+| Prototype risk estimate | **In progress** | Explicit heuristic endpoint/page exist; not a validated scientific prediction |
+| Mobile app | **In progress** | Separate Expo prototype provides auth, evidence selection, GPS, reporting, and map features |
+| Cloud deployment | **Pending** | No complete Vercel/backend/AI/MongoDB deployment configuration |
 
-### Prerequisites
+Supported report moderation states:
 
-- Node.js 18 or newer
-- npm
-- A configured MongoDB database
-- Python 3 for the development AI service
-
-### Installation
-
-From the repository root:
-
-```bash
-npm install
+```text
+PENDING -> VERIFIED
+PENDING -> REJECTED
+VERIFIED -> RESOLVED
 ```
 
-The repository also includes a workspace installation script:
+The requested admin workflow includes **Request Corrections**. It is not
+implemented as a dedicated status or API action in the current code; pending
+reports can only be edited by their owner through the report PATCH route.
+
+## Core data models
+
+### Pollution report
+
+Primary fields include:
+
+- `userId`
+- `imageUrl`
+- `pollutionType`
+- `userConfirmedType`
+- `aiPrediction`
+- `aiConfidence`
+- `aiModelVersion`
+- `severity`
+- `description`
+- `location`
+- `status`
+- `source`
+- `verifiedBy`
+- `verifiedAt`
+- `moderationNote`
+
+Only `VERIFIED` and `RESOLVED` reports are returned by public report and map
+endpoints. Analytics currently aggregates those statuses.
+
+### Authentication
+
+The user model stores a bcrypt password hash and a `USER` or `ADMIN` role.
+Protected routes require a bearer JWT.
+
+## API overview
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/health` | Public | Backend health |
+| POST | `/api/auth/register` | Public | Register account |
+| POST | `/api/auth/login` | Public | Login |
+| GET | `/api/auth/me` | Authenticated | Current user |
+| POST | `/api/uploads` | Authenticated | Upload local development image |
+| POST | `/api/ai/classify` | Authenticated | Proxy image to AI service |
+| GET | `/api/reports` | Public | Verified/resolved reports |
+| GET | `/api/reports/map` | Public | Public verified map records |
+| POST | `/api/reports` | Authenticated | Create pending report |
+| GET | `/api/reports/my` | Authenticated | Current user's reports |
+| PATCH | `/api/reports/:id` | Report owner | Edit pending report |
+| GET | `/api/admin/reports` | Admin | List reports, optionally by status |
+| PATCH | `/api/admin/reports/:id/verify` | Admin | Verify pending report |
+| PATCH | `/api/admin/reports/:id/reject` | Admin | Reject pending report |
+| PATCH | `/api/admin/reports/:id/resolve` | Admin | Resolve verified report |
+| GET | `/api/statistics` | Public | Verified report breakdown |
+| GET | `/api/hotspots` | Public | Verified 0.1-degree hotspot grid |
+| GET | `/api/biodiversity` | Public | Biodiversity records |
+| GET | `/api/historical` | Public | Historical marine litter assessments |
+| GET | `/api/risk` | Public | Prototype risk estimate |
+
+## Local setup
+
+Prerequisites:
+
+- Node.js and npm
+- MongoDB Atlas or a local MongoDB instance
+- Python 3 for the AI service
+- Optional Python `geopandas` environment for historical geodata scripts
+
+Install workspace dependencies:
 
 ```bash
 npm run install:all
 ```
 
-### Environment variables
+### Backend environment
 
-Create `backend/.env` from `backend/.env.example`:
+Copy the example:
 
 ```bash
 cp backend/.env.example backend/.env
 ```
 
-The backend environment variable names are:
+Set at least:
 
-- `NODE_ENV`
-- `PORT`
-- `MONGODB_URI`
-- `JWT_SECRET`
-- `AI_SERVICE_URL`
-- `CORS_ORIGIN`
-- `AUTH_RATE_LIMIT_WINDOW_MS`
-- `AUTH_RATE_LIMIT_MAX`
-- `STORAGE_URL`
-- `STORAGE_KEY`
-
-The mobile app reads:
-
-- `EXPO_PUBLIC_API_URL`
-
-No secret values are included in this README.
-
-### Run the project
-
-Run the web frontend and backend together:
-
-```bash
-npm run dev
+```text
+MONGODB_URI=<MongoDB Atlas or local MongoDB URI>
+JWT_SECRET=<long random secret>
+PORT=5001
+CORS_ORIGIN=http://localhost:5173
+AI_SERVICE_URL=http://localhost:8000
 ```
 
-Run them separately:
+Run:
 
 ```bash
-npm run dev:frontend
 npm run dev:backend
 ```
 
-Run the mobile app:
+Build and start:
+
+```bash
+npm run build:backend
+npm run start:backend
+```
+
+### Frontend environment
+
+Copy the example:
+
+```bash
+cp frontend/.env.example frontend/.env
+```
+
+Run:
+
+```bash
+npm run dev:frontend
+```
+
+Build and preview:
+
+```bash
+npm run build:frontend
+npm run start:frontend
+```
+
+The web is configured with `VITE_API_URL=http://localhost:5001` by default.
+
+### Python AI service
+
+No third-party Python packages are required for the current stub. It is run
+with the standard-library HTTP implementation:
+
+```bash
+cd ai
+python3 service.py
+```
+
+The service listens on `http://localhost:8000` by default. Health and
+classification endpoints are available, but classification remains unavailable
+until a trained YOLO model is configured.
+
+When a real model is added, install project-specific PyTorch/Ultralytics
+dependencies explicitly and use `MODEL_PATH` or a documented model registry
+identifier. The repository does not currently contain `requirements.txt` or a
+PyTorch/Ultralytics lock file under `ai/`.
+
+### Historical geodata tooling
+
+The backend geodata Python requirements are:
+
+```text
+geopandas>=1.1,<2
+```
+
+Install and prepare the EEA source data:
+
+```bash
+python3 -m pip install -r backend/requirements-geo.txt
+python3 backend/scripts/prepareEeaHistorical.py
+```
+
+Import prepared biodiversity or historical data:
+
+```bash
+npm run import:biodiversity --prefix backend
+npm run import:eea-historical --prefix backend
+```
+
+Promote an existing registered account to administrator:
+
+```bash
+npm run admin:promote --prefix backend -- user@example.com
+```
+
+### Mobile prototype
+
+The mobile directory is a separate Expo prototype and not part of the required
+web scope:
 
 ```bash
 npm run dev:mobile
+npm --prefix mobile run typecheck
 ```
 
-Run the development AI service:
+## Validation status
 
-```bash
-python3 ai/service.py
+Verified repository checks:
+
+```text
+Backend build:      passes
+Frontend build:     passes
+Mobile typecheck:   passes
+Backend tests:      9 pass
+Python syntax:      passes
 ```
 
-The configured local ports are:
+The frontend lint command currently fails before linting because of an ESLint
+configuration error in `frontend/eslint.config.js`.
 
-- Web frontend: `http://localhost:5173`
-- Backend: `http://localhost:5001` when `PORT=5001` is set in `backend/.env`
-- Development AI service: `http://localhost:8000`
+There are no visible model tests, dataset quality checks, AI inference tests,
+frontend component tests, mobile behavior tests, or end-to-end tests.
 
-### Validation commands
+## Known gaps and limitations
 
-```bash
-npm run build
-npm run lint --prefix frontend
-npm test --prefix backend
-```
+- No trained BlueGuard YOLO model, FML/TACO training files, or model weights
+- No verified FML or TACO class mapping in the application
+- No Recharts rendering in the current analytics page
+- No request-corrections moderation state or action
+- Local image storage is development-only
+- No production object storage, CDN, backup, or image lifecycle policy
+- No complete production deployment configuration or CI workflow
+- Admin UI displays pending reports and supports verify/reject; resolve is
+  API-only
+- The report owner PATCH route is less explicit than report creation validation
+- Historical and biodiversity modules are supplementary and should not be
+  conflated with floating-litter detection
+- The prototype risk score is heuristic and not scientifically validated
+- Existing environment examples include public client URLs only; private secrets
+  must never be committed
 
-## Usage
+## Security and data handling
 
-1. Open the web application or start the Expo mobile application.
-2. Register or sign in with an email address and password.
-3. Choose or capture an image of the pollution evidence.
-4. Enter pollution type, severity, and an optional description.
-5. Enter coordinates in the web app, or capture the current GPS location in the mobile app.
-6. Submit the report.
-7. The report is stored as `PENDING`.
-8. An administrator reviews the report and can verify, reject, or resolve it.
-9. Verified and resolved reports become available to the public report list, map, and analytics endpoints.
-
-## API endpoints
-
-| Method | Route | Purpose | Authentication |
-|---|---|---|---|
-| GET | `/` | Return an API welcome message | Public |
-| GET | `/health` | Return service status and timestamp | Public |
-| POST | `/api/auth/register` | Register a user | Public |
-| POST | `/api/auth/login` | Authenticate a user and return a JWT | Public |
-| GET | `/api/auth/me` | Return the authenticated user's profile | JWT |
-| POST | `/api/uploads` | Upload one local image | JWT |
-| POST | `/api/ai/classify` | Forward an image URL to the AI service interface | JWT |
-| GET | `/api/reports` | List public verified/resolved reports | Public |
-| GET | `/api/reports/map` | Return verified/resolved reports for maps | Public |
-| GET | `/api/reports/my` | List the authenticated user's reports | JWT |
-| POST | `/api/reports` | Create a pending pollution report | JWT |
-| GET | `/api/reports/:id` | Get one report owned by the authenticated user | JWT |
-| PATCH | `/api/reports/:id` | Edit an owned pending report | JWT |
-| GET | `/api/admin/reports` | List reports for moderation | Admin JWT |
-| PATCH | `/api/admin/reports/:id/verify` | Verify a pending report | Admin JWT |
-| PATCH | `/api/admin/reports/:id/reject` | Reject a pending report | Admin JWT |
-| PATCH | `/api/admin/reports/:id/resolve` | Resolve a verified report | Admin JWT |
-| GET | `/api/biodiversity` | Retrieve biodiversity records | Public |
-| POST | `/api/biodiversity/import` | Import a biodiversity array | Public |
-| GET | `/api/statistics` | Return verified-report statistics | Public |
-| GET | `/api/hotspots` | Return prototype verified-report hotspots | Public |
-| GET | `/api/awareness` | Return awareness items | Public |
-| GET | `/api/conservation` | Return the current conservation-activity response | Public |
-| GET | `/api/historical-assessments` | Retrieve historical EEA assessment records | Public |
-| GET | `/api/risk` | Calculate the prototype potential-risk estimate | Public |
-
-The AI service also exposes:
-
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/health` | Report that the model is unavailable |
-| POST | `/classify` | Validate an image URL and return an explicit unavailable response |
-
-## Current status and roadmap
-
-### Works now
-
-- React/Vite web application builds successfully.
-- Express/TypeScript backend builds successfully.
-- Backend tests cover health, security headers, request-size handling, authentication requirements, and basic validation.
-- Frontend linting is configured.
-- Registration, login, JWT-protected reporting, local image upload, admin moderation, public verified-report maps, awareness content, biodiversity views, historical assessment views, and prototype analytics/risk endpoints are implemented in code.
-
-### In progress or incomplete
-
-- The AI service is only an interface and does not classify images.
-- Image files are stored locally for development rather than in a production storage service.
-- The risk calculation is a prototype heuristic and is not scientifically validated.
-- Conservation activities currently return an empty list and an explanatory message.
-- The project has no production deployment configuration.
-- Frontend automated tests were not found.
-
-### Roadmap
-
-1. Add and document a properly licensed, labeled pollution-image dataset.
-2. Implement and evaluate a replaceable pollution-image classification model.
-3. Connect validated predictions to the report lifecycle without presenting unavailable results as classifications.
-4. Replace local image storage with an appropriate persistent storage solution.
-5. Add automated end-to-end coverage for report submission and moderation.
-6. Implement clean-up event data and participation workflows.
-7. Add deployment configuration after the local workflows are stable.
-
-## Limitations
-
-- AI/ML prediction is not available.
-- No image dataset, training process, accuracy report, or model version is included.
-- Local uploads are not a production storage solution.
-- Public pollution data is limited to reports with `VERIFIED` or `RESOLVED` status.
-- The risk score is a prototype estimate based on nearby verified/resolved reports and historical assessment intersections.
-- Historical assessment data is external/contextual data and is kept separate from user reports.
-- MongoDB configuration and required environment variables are needed for the backend to start.
-- No hosting provider or deployment target is configured.
-- Clean-up events are not implemented.
-
-## Author
-
-| Name | Role |
-|---|---|
-| Not specified in the repository | Solo developer |
-
-## License
-
-License: Not specified in the repository. Add the project's license before distribution.
-
-## Acknowledgements
-
-- Biodiversity reference data stored in `backend/Biodiveristy.json`.
-- Historical marine-litter assessment data from the European Environment Agency, stored under `backend/data/eea-marine-litter/`.
-- Awareness references from the United Nations Environment Programme, the European Environment Agency, and the United Nations Sustainable Development Goals.
-- React, Vite, TypeScript, Express, MongoDB/Mongoose, Expo, React Native, Leaflet, Recharts, and the other libraries listed in the project package manifests.
-- OpenStreetMap contributors for the web map tile layer.
+- Hash passwords with bcrypt before storing them
+- Keep `JWT_SECRET` private and rotate it when compromised
+- Restrict the MongoDB URI, storage credentials, and model credentials
+- Use HTTPS and restricted CORS origins in deployment
+- Validate image extensions and MIME types, and consider image magic-byte
+  validation and malware scanning before production
+- Store images in private or controlled object storage with signed URLs
+- Keep public API payloads free of private user identities and moderation notes
+- Log moderation decisions and model versions for auditability
+- Require administrator review even if a model returns high confidence

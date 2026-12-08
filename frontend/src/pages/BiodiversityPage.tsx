@@ -149,22 +149,17 @@ export const BiodiversityPage: React.FC<BiodiversityPageProps> = ({ uploadedData
         </h3>
         
         {/* Donut Chart */}
-        <div className="flex justify-center mb-8">
-          <ResponsiveContainer width={500} height={500}>
+        <div className="flex justify-center mb-8 biodiversity-donut-wrap">
+          <ResponsiveContainer width="100%" height={420}>
             <PieChart>
               <Pie
                 data={pieChartData}
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={(labelProps) => {
-                  const name = String(labelProps.name || '');
-                  const percentage = String((labelProps.payload as { percentage?: string } | undefined)?.percentage || '0');
-                  const shortName = name.length > 12 ? name.substring(0, 12) + '...' : name;
-                  return `${shortName}\n${percentage}%`;
-                }}
-                outerRadius={180}
-                innerRadius={90}
+                label={false}
+                outerRadius={150}
+                innerRadius={72}
                 fill="#8884d8"
                 dataKey="value"
                 stroke="#1f2937"
@@ -191,6 +186,20 @@ export const BiodiversityPage: React.FC<BiodiversityPageProps> = ({ uploadedData
               />
             </PieChart>
           </ResponsiveContainer>
+          <div className="biodiversity-chart-legend" aria-label="Biodiversity family legend">
+            {pieChartData.map((entry, index) => (
+              <div className="biodiversity-legend-item" key={entry.fullName}>
+                <span
+                  className="biodiversity-legend-swatch"
+                  style={{ background: COLORS[index % COLORS.length] }}
+                />
+                <span className="biodiversity-legend-name" title={entry.fullName}>
+                  {entry.fullName}
+                </span>
+                <strong>{entry.percentage}%</strong>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Marine Family Statistics Table - Centered */}

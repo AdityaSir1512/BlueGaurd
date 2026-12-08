@@ -23,10 +23,10 @@ test('JSON request bodies are size-limited', async () => {
   assert.equal(response.status, 413);
 });
 
-test('report creation requires authentication', async () => {
+test('report creation remains publicly accessible', async () => {
   const response = await request(app).post('/api/reports').send({});
-  assert.equal(response.status, 401);
-  assert.equal(response.body.error, 'Authentication required');
+  assert.equal(response.status, 400);
+  assert.equal(response.body.error, 'imageUrl is required until image storage is configured');
 });
 
 test('admin reports require authentication', async () => {
@@ -35,16 +35,16 @@ test('admin reports require authentication', async () => {
   assert.equal(response.body.error, 'Authentication required');
 });
 
-test('image uploads require authentication', async () => {
+test('image uploads are publicly accessible', async () => {
   const response = await request(app).post('/api/uploads');
-  assert.equal(response.status, 401);
-  assert.equal(response.body.error, 'Authentication required');
+  assert.equal(response.status, 400);
+  assert.equal(response.body.error, 'An image file is required');
 });
 
-test('AI classification requires authentication', async () => {
+test('AI classification is publicly accessible without an AI service', async () => {
   const response = await request(app).post('/api/ai/classify').send({ imageUrl: 'https://example.test/image.jpg' });
-  assert.equal(response.status, 401);
-  assert.equal(response.body.error, 'Authentication required');
+  assert.equal(response.status, 503);
+  assert.equal(response.body.error, 'AI service is not configured');
 });
 
 test('registration validates email before database access', async () => {

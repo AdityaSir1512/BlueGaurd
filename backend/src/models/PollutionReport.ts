@@ -1,6 +1,8 @@
 import { Document, Schema, Types, model } from 'mongoose';
 
 export type PollutionSeverity = 'LOW' | 'MEDIUM' | 'HIGH';
+export type AISeverity = 'LOW' | 'MEDIUM' | 'HIGH';
+export type AdvisoryAreaStatus = 'HIGH' | 'GOOD' | 'MOD' | 'POOR' | 'BAD' | 'UNCLASSIFIED';
 export type PollutionReportStatus = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'RESOLVED';
 
 export interface GeoPoint {
@@ -9,12 +11,17 @@ export interface GeoPoint {
 }
 
 export interface IPollutionReport extends Document {
-  userId: Types.ObjectId;
+  userId?: Types.ObjectId;
   imageUrl: string;
   pollutionType: string;
+  environment: 'MARINE_WATER' | 'BEACH' | 'SHORELINE';
   aiPrediction?: string;
   aiConfidence?: number;
   aiModelVersion?: string;
+  aiSeverity?: AISeverity;
+  aiEnvironment?: 'MARINE_WATER' | 'BEACH' | 'SHORELINE';
+  advisoryAreaStatus?: AdvisoryAreaStatus;
+  verificationRecommendation?: 'HUMAN_REVIEW_REQUIRED';
   userConfirmedType: string;
   severity: PollutionSeverity;
   description?: string;
@@ -57,8 +64,7 @@ const PollutionReportSchema = new Schema<IPollutionReport>(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: 'User',
-      required: true
+      ref: 'User'
     },
     imageUrl: {
       type: String,
@@ -70,6 +76,12 @@ const PollutionReportSchema = new Schema<IPollutionReport>(
       required: true,
       trim: true,
       maxlength: 80
+    },
+    environment: {
+      type: String,
+      enum: ['MARINE_WATER', 'BEACH', 'SHORELINE'],
+      default: 'MARINE_WATER',
+      required: true
     },
     aiPrediction: {
       type: String,
@@ -85,6 +97,22 @@ const PollutionReportSchema = new Schema<IPollutionReport>(
       type: String,
       trim: true,
       maxlength: 120
+    },
+    aiSeverity: {
+      type: String,
+      enum: ['LOW', 'MEDIUM', 'HIGH']
+    },
+    aiEnvironment: {
+      type: String,
+      enum: ['MARINE_WATER', 'BEACH', 'SHORELINE']
+    },
+    advisoryAreaStatus: {
+      type: String,
+      enum: ['HIGH', 'GOOD', 'MOD', 'POOR', 'BAD', 'UNCLASSIFIED']
+    },
+    verificationRecommendation: {
+      type: String,
+      enum: ['HUMAN_REVIEW_REQUIRED']
     },
     userConfirmedType: {
       type: String,
