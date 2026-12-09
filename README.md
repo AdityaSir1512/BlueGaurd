@@ -100,17 +100,17 @@ verification remain mandatory moderator-controlled steps.
 | Authentication | bcryptjs, JWT | Implemented |
 | Database | MongoDB/Mongoose; MongoDB Atlas target | Implemented with GeoJSON and 2dsphere support |
 | AI service | Python, planned YOLO/PyTorch | HTTP interface only; model unavailable |
-| Local uploads | Multer and local disk | Implemented for development |
+| Image uploads | Multer; local disk for development, Cloudflare R2 for production | R2 integration configured |
 | Historical geodata | Python/geopandas tooling | Implemented for EEA data preparation |
 | Mobile | Expo/React Native | Separate prototype; not required for core web scope |
 
 Deployment targets:
 
 - Frontend: Vercel
-- Backend: cloud Node.js hosting
+- Backend: Render
 - AI service: cloud Python hosting
 - Database: MongoDB Atlas
-- Images: production object storage; the repository has not yet integrated it
+- Images: Cloudflare R2
 
 ## Architecture
 
@@ -215,7 +215,7 @@ generated sources and should not be treated as the primary implementation.
 | Project shell and navigation | **Done** | React/Vite app with overview and feature pages |
 | Authentication | **Done** | Register, login, `/me`, bcrypt password hashing, JWT, and auth middleware |
 | Role-based access | **Done** | `USER`/`ADMIN` model and protected admin endpoints |
-| Image upload | **In progress** | Authenticated local Multer upload for JPEG/PNG/WebP, maximum 5 MB; production object storage pending |
+| Image upload | **In progress** | Local Multer upload for development; Cloudflare R2 integration for production (JPEG/PNG/WebP, maximum 5 MB) |
 | AI detection | **Pending** | Backend proxy and Python HTTP interface exist, but no YOLO/PyTorch model or prediction |
 | Geo-tagged reporting | **Done** | GeoJSON `Point`, `[longitude, latitude]`, validation, and report status lifecycle |
 | Report editing | **In progress** | Owners can patch pending reports; UI coverage is limited |
@@ -227,7 +227,7 @@ generated sources and should not be treated as the primary implementation.
 | Biodiversity data | **In progress** | Model/import/API/page exist; production data population and protection require review |
 | Prototype risk estimate | **In progress** | Explicit heuristic endpoint/page exist; not a validated scientific prediction |
 | Mobile app | **In progress** | Separate Expo prototype provides auth, evidence selection, GPS, reporting, and map features |
-| Cloud deployment | **Pending** | No complete Vercel/backend/AI/MongoDB deployment configuration |
+| Cloud deployment | **In progress** | Vercel/Render configuration exists; provider resources and private environment values are still required |
 
 Supported report moderation states:
 
@@ -300,7 +300,7 @@ Protected routes require a bearer JWT.
 
 Prerequisites:
 
-- Node.js and npm
+- Node.js 20+ and npm
 - MongoDB Atlas or a local MongoDB instance
 - Python 3 for the AI service
 - Optional Python `geopandas` environment for historical geodata scripts
@@ -384,6 +384,31 @@ dependencies explicitly and use `MODEL_PATH` or a documented model registry
 identifier. The repository does not currently contain `requirements.txt` or a
 PyTorch/Ultralytics lock file under `ai/`.
 
+## Cloud deployment
+
+Deployment configuration targets Vercel for the frontend and Render for the
+backend. The Render Blueprint is in `render.yaml`; the Vercel SPA rewrite is in
+`frontend/vercel.json`. These files do not create or deploy cloud resources.
+
+1. Configure the MongoDB Atlas database user and restrict network access to the
+   Render service's outbound IP addresses. Do not use a catch-all network rule
+   for production.
+2. Create a Cloudflare R2 bucket and a bucket-scoped API token. Configure
+   public reads through a custom domain. Report evidence is publicly accessible
+   in this app, so objects served by the configured R2 domain are public too.
+3. Connect the repository to Render and deploy its Blueprint. Set
+   `MONGODB_URI`, `CORS_ORIGIN`, `FRONTEND_URL`, and all `R2_*` values in
+   Render's private environment settings. Keep R2 credentials out of Git.
+4. Create a Vercel project with `frontend/` as its root directory. Set
+   `VITE_API_URL` to the Render API origin, then set the exact Vercel site
+   origin in Render's `CORS_ORIGIN` and `FRONTEND_URL`.
+5. Select an always-on Render instance plan suitable for production after
+   reviewing current provider pricing. Do not put secrets in `VITE_*` values.
+
+Production image uploads fail explicitly if R2 is missing; the API does not
+fall back to ephemeral local disk. The Python AI service remains unavailable
+until a real model is deployed. Configure Atlas and R2 before publishing.
+
 ### Historical geodata tooling
 
 The backend geodata Python requirements are:
@@ -446,9 +471,10 @@ frontend component tests, mobile behavior tests, or end-to-end tests.
 - No verified FML or TACO class mapping in the application
 - No Recharts rendering in the current analytics page
 - No request-corrections moderation state or action
-- Local image storage is development-only
-- No production object storage, CDN, backup, or image lifecycle policy
-- No complete production deployment configuration or CI workflow
+- Local image storage is development-only; production requires R2 and a
+  reviewed image retention/lifecycle policy
+- Deployment configuration exists, but cloud resources and CI are not
+  provisioned
 - Admin UI displays pending reports and supports verify/reject; resolve is
   API-only
 - The report owner PATCH route is less explicit than report creation validation

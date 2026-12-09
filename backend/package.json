@@ -2,6 +2,9 @@
   "name": "backend",
   "version": "1.0.0",
   "main": "dist/index.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
@@ -21,6 +24,7 @@
   "license": "ISC",
   "description": "Backend API for BlueGuard marine pollution and biodiversity data",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+const resolveImageUrl = (imageUrl: string) => new URL(imageUrl, `${API_URL.replace(/\/+$/, '')}/`).toString();
 
 interface BoundingBox {
   x1: number;
@@ -153,7 +154,7 @@ export function ReportPollutionPage() {
       const uploadResult = await uploadResponse.json();
       if (!uploadResponse.ok) throw new Error(uploadResult.error || 'Image upload failed');
 
-      const serverImageUrl = `${API_URL}${uploadResult.imageUrl}`;
+      const serverImageUrl = resolveImageUrl(uploadResult.imageUrl);
       setUploadedImageUrl(serverImageUrl);
       setImageUrl(serverImageUrl);
       await classifyImage(serverImageUrl);
@@ -221,7 +222,7 @@ export function ReportPollutionPage() {
         });
         const uploadResult = await uploadResponse.json();
         if (!uploadResponse.ok) throw new Error(uploadResult.error || 'Image upload failed');
-        reportImageUrl = `${API_URL}${uploadResult.imageUrl}`;
+        reportImageUrl = resolveImageUrl(uploadResult.imageUrl);
       }
       if (!reportImageUrl) throw new Error('Take or choose a photo, or provide an image URL');
 
